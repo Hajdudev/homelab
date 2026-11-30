@@ -1,0 +1,7 @@
+creation_rules:
+  - path_regex: \.sops\.ya?ml$
+    encrypted_regex: ^(data|stringData)$
+    mac_only_encrypted: true
+    key_groups:
+      - age:
+          - age1jr4myag8x7tjv8hgckjjfgrz5pw5xc0gvfwf2wewvznquzwpny0q4f2cql
