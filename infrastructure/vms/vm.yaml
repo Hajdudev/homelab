@@ -53,6 +53,18 @@ spec:
             name: agent-box-root
         - name: cloudinit
           cloudInitNoCloud:
+            # Public DNS: the network policy blocks cluster DNS for the VM.
+            networkData: |-
+              version: 2
+              ethernets:
+                default:
+                  match:
+                    driver: virtio_net
+                  dhcp4: true
+                  dhcp4-overrides:
+                    use-dns: false
+                  nameservers:
+                    addresses: [1.1.1.1, 9.9.9.9]
             userData: |-
               #cloud-config
               hostname: agent-box
