@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cdi.kubevirt.io/cdi_v1beta1.json
+# The operator watches this CR and installs CDI, which downloads disk images into PVCs.
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: CDI
+metadata:
+  name: cdi
+spec:
+  config:
+    scratchSpaceStorageClass: local-path
+    # Talos guide: the default limits are too small and the importer pod crashes.
+    podResourceRequirements:
+      requests:
+        cpu: 100m
+        memory: 60M
+      limits:
+        cpu: 750m
+        memory: 2Gi

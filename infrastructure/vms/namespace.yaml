@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/master-standalone-strict/namespace.json
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agent-box
+  labels:
+    # virt-launcher (the pod that runs the VM) needs privileged on Talos.
+    pod-security.kubernetes.io/enforce: privileged
