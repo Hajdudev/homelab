@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/kubevirt.io/virtualmachine_v1.json
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: agent-box
+  namespace: agent-box
+spec:
+  runStrategy: Always
+  dataVolumeTemplates:
+    # CDI downloads the Ubuntu cloud image into this 60 GB PVC on first start.
+    - metadata:
+        name: agent-box-root
+      spec:
+        storage:
+          storageClassName: local-path
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 60Gi
+        source:
+          http:
+            url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agent-box
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: thinkcenter-2
+      domain:
+        cpu:
+          cores: 3
+        memory:
+          guest: 10Gi
+        devices:
+          disks:
+            - name: root
+              disk:
+                bus: virtio
+            - name: cloudinit
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: root
+          dataVolume:
+            name: agent-box-root
+        - name: cloudinit
+          cloudInitNoCloud:
+            userData: |-
+              #cloud-config
+              hostname: agent-box
+              users:
+                - name: agent
+                  groups: [sudo]
+                  shell: /bin/bash
+                  # Passwordless: agents can't type a password. Approval happens in Claude Code (ask rule on sudo).
+                  sudo: ALL=(ALL) NOPASSWD:ALL
+                  ssh_authorized_keys:
+                    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHIUkw/NCHoL4od5NSoU6NLTWsmB3uNyXjGUp8cz4Dta
+              package_update: true
+              packages: [git, curl]
+              runcmd:
+                - git clone https://github.com/Hajdudev/agent-box /opt/agent-box
+                - bash /opt/agent-box/setup.sh
