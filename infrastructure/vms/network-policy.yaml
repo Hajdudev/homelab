@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
-# Safe box: the VM may reach the internet and cluster DNS, nothing on the LAN or in the cluster.
-# Nothing may connect in; Tailscale inside the VM only dials out.
+# Safe box: the VM may reach the internet, nothing on the LAN or in the cluster.
+# It uses public DNS (set in vm.yaml): cluster DNS can't be allowed for a VM behind masquerade.
+# Tailscale inside the VM only dials out.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -10,17 +11,17 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: agent-box
+  # Only `virtctl ssh` (goes through the Kubernetes API, so only cluster admins) may connect in.
   ingress:
-    - {}
-  egress:
-    - toEndpoints:
+    - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            k8s-app: kube-dns
+            k8s:io.kubernetes.pod.namespace: kubevirt
+            kubevirt.io: virt-api
       toPorts:
         - ports:
-            - port: "53"
-              protocol: ANY
+            - port: "22"
+              protocol: TCP
+  egress:
     - toCIDRSet:
         - cidr: 0.0.0.0/0
           except:
