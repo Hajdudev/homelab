@@ -32,7 +32,7 @@ spec:
         cpu:
           cores: 3
         memory:
-          guest: 10Gi
+          guest: 12Gi
         devices:
           disks:
             - name: root
