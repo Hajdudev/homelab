@@ -21,6 +21,19 @@ spec:
         source:
           http:
             url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+    # Empty disk on the hard drive, mounted at /data for big files.
+    - metadata:
+        name: agent-box-data
+      spec:
+        storage:
+          storageClassName: local-path-hdd
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 250Gi
+        source:
+          blank: {}
   template:
     metadata:
       labels:
@@ -41,6 +54,11 @@ spec:
             - name: cloudinit
               disk:
                 bus: virtio
+            - name: data
+              # The VM sees it as /dev/disk/by-id/virtio-data.
+              serial: data
+              disk:
+                bus: virtio
           interfaces:
             - name: default
               masquerade: {}
@@ -51,6 +69,9 @@ spec:
         - name: root
           dataVolume:
             name: agent-box-root
+        - name: data
+          dataVolume:
+            name: agent-box-data
         - name: cloudinit
           cloudInitNoCloud:
             # Public DNS: the network policy blocks cluster DNS for the VM.
@@ -78,6 +99,16 @@ spec:
                     - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHIUkw/NCHoL4od5NSoU6NLTWsmB3uNyXjGUp8cz4Dta
               package_update: true
               packages: [git, curl]
+              # Formats the data disk only when it is empty.
+              fs_setup:
+                - device: /dev/disk/by-id/virtio-data
+                  partition: none
+                  filesystem: ext4
+                  label: data
+                  overwrite: false
+              mounts:
+                - [LABEL=data, /data, ext4, "defaults,nofail", "0", "2"]
               runcmd:
+                - chown agent:agent /data
                 - git clone https://github.com/Hajdudev/agent-box /opt/agent-box
                 - bash /opt/agent-box/setup.sh
